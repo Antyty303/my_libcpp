@@ -7,7 +7,7 @@ on:
     branches: [ "main", "master" ]
 
 jobs:
-  changes:
+  search-for-changes:
     runs-on: ubuntu-latest
     
     outputs:
@@ -46,7 +46,7 @@ jobs:
             - 'include/my/deque.h'
 
   build-and-test:
-    needs: changes
+    needs: search-for-changes
     runs-on: ubuntu-latest
 
     strategy:
@@ -74,17 +74,17 @@ jobs:
       run: cmake --build build-${{ matrix.build_type }}
 
     - name: Run Vector Tests (${{ matrix.build_type }})
-      if: ${{ needs.changes.outputs.vector == 'true' }}
+      if: ${{ needs.search-for-changes.outputs.vector == 'true' }}
       run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.VectorTests" --output-on-failure
 
     - name: Run Deque Tests (${{ matrix.build_type }})
-      if: ${{ needs.changes.outputs.deque == 'true' }}
+      if: ${{ needs.search-for-changes.outputs.deque == 'true' }}
       run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.DequeTests" --output-on-failure
 
     - name: Run Stack Tests (${{ matrix.build_type }})
-      if: ${{ needs.changes.outputs.stack == 'true' }}
+      if: ${{ needs.search-for-changes.outputs.stack == 'true' }}
       run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.StackTests" --output-on-failure
 
     - name: Run Queue Tests (${{ matrix.build_type }})
-      if: ${{ needs.changes.outputs.queue == 'true' }}
+      if: ${{ needs.search-for-changes.outputs.queue == 'true' }}
       run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.QueueTests" --output-on-failure
