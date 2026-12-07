@@ -4,6 +4,5 @@
 
 Реализованы:
   1) my::vector
-  2) my::deque
-  3) my::stack
-  4) my::queue
+  2) my::stack
+  3) my::queue
