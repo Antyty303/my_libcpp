@@ -8,102 +8,104 @@
 #include <vector>
 
 // ====================== Helper classes ===========================
-// Allocator that tracks copies, moves, and propagation traits
-template <typename T>
-struct TrackingAllocator {
-    using value_type = T;
-    TrackingAllocator() = default;
-    TrackingAllocator(int id) : id(id) {}
-    int id = 0;
+namespace {
+    // Allocator that tracks copies, moves, and propagation traits
+    template <typename T>
+    struct TrackingAllocator {
+        using value_type = T;
+        TrackingAllocator() = default;
+        TrackingAllocator(int id) : id(id) {}
+        int id = 0;
 
-    T* allocate(std::size_t n) { return static_cast<T*>(::operator new(n * sizeof(T))); }
-    void deallocate(T* p, std::size_t) { ::operator delete(p); }
+        T* allocate(std::size_t n) { return static_cast<T*>(::operator new(n * sizeof(T))); }
+        void deallocate(T* p, std::size_t) { ::operator delete(p); }
 
-    using propagate_on_container_copy_assignment = std::true_type;
-    using propagate_on_container_move_assignment = std::true_type;
-    using propagate_on_container_swap = std::true_type;
-    using is_always_equal = std::false_type;
+        using propagate_on_container_copy_assignment = std::true_type;
+        using propagate_on_container_move_assignment = std::true_type;
+        using propagate_on_container_swap = std::true_type;
+        using is_always_equal = std::false_type;
 
-    template <typename U> bool operator==(const TrackingAllocator<U>& other) const { return id == other.id; }
-    template <typename U> bool operator!=(const TrackingAllocator<U>& other) const { return id != other.id; }
-};
+        template <typename U> bool operator==(const TrackingAllocator<U>& other) const { return id == other.id; }
+        template <typename U> bool operator!=(const TrackingAllocator<U>& other) const { return id != other.id; }
+    };
 
-template<typename T>
-struct NoPropMoveAlloc {
-    using value_type = T;
-    NoPropMoveAlloc() = default;
-    NoPropMoveAlloc(int id) : id(id) {}
-    int id = 0;
+    template<typename T>
+    struct NoPropMoveAlloc {
+        using value_type = T;
+        NoPropMoveAlloc() = default;
+        NoPropMoveAlloc(int id) : id(id) {}
+        int id = 0;
 
-    T* allocate(std::size_t n) { return static_cast<T*>(::operator new(n * sizeof(T))); }
-    void deallocate(T* p, std::size_t) { ::operator delete(p); }
+        T* allocate(std::size_t n) { return static_cast<T*>(::operator new(n * sizeof(T))); }
+        void deallocate(T* p, std::size_t) { ::operator delete(p); }
 
-    using propagate_on_container_copy_assignment = std::true_type;
-    using propagate_on_container_move_assignment = std::false_type;
-    using propagate_on_container_swap = std::true_type;
-    using is_always_equal = std::false_type;
+        using propagate_on_container_copy_assignment = std::true_type;
+        using propagate_on_container_move_assignment = std::false_type;
+        using propagate_on_container_swap = std::true_type;
+        using is_always_equal = std::false_type;
 
-    template<typename U> bool operator==(const NoPropMoveAlloc<U>& other) const { return id == other.id; }
-    template<typename U> bool operator!=(const NoPropMoveAlloc<U>& other) const { return id != other.id; }
-};
+        template<typename U> bool operator==(const NoPropMoveAlloc<U>& other) const { return id == other.id; }
+        template<typename U> bool operator!=(const NoPropMoveAlloc<U>& other) const { return id != other.id; }
+    };
 
-// Type that throws on copy/move after a certain count
-static int throw_counter = 0;
-static int throw_limit = -1;
-struct ThrowOnCopy {
-    int value;
-    ThrowOnCopy(int v = 0) : value(v) {}
-    ThrowOnCopy(const ThrowOnCopy& other) {
-        if (throw_limit >= 0 && throw_counter++ >= throw_limit)
-            throw std::runtime_error("ThrowOnCopy copy exception");
-        value = other.value;
-    }
-    ThrowOnCopy(ThrowOnCopy&& other) noexcept(false) {
-        if (throw_limit >= 0 && throw_counter++ >= throw_limit)
-            throw std::runtime_error("ThrowOnCopy move exception");
-        value = other.value;
-        other.value = -1;
-    }
-    ThrowOnCopy& operator=(const ThrowOnCopy& other) {
-        if (throw_limit >= 0 && throw_counter++ >= throw_limit)
-            throw std::runtime_error("ThrowOnCopy copy assignment exception");
-        value = other.value;
-        return *this;
-    }
-    ThrowOnCopy& operator=(ThrowOnCopy&& other) noexcept(false) {
-        if (throw_limit >= 0 && throw_counter++ >= throw_limit)
-            throw std::runtime_error("ThrowOnCopy move assignment exception");
-        value = other.value;
-        other.value = -1;
-        return *this;
-    }
-    ~ThrowOnCopy() = default;
-};
-bool operator==(const ThrowOnCopy& a, const ThrowOnCopy& b) { return a.value == b.value; }
-bool operator!=(const ThrowOnCopy& a, const ThrowOnCopy& b) { return !(a == b); }
+    // Type that throws on copy/move after a certain count
+    static int throw_counter = 0;
+    static int throw_limit = -1;
+    struct ThrowOnCopy {
+        int value;
+        ThrowOnCopy(int v = 0) : value(v) {}
+        ThrowOnCopy(const ThrowOnCopy& other) {
+            if (throw_limit >= 0 && throw_counter++ >= throw_limit)
+                throw std::runtime_error("ThrowOnCopy copy exception");
+            value = other.value;
+        }
+        ThrowOnCopy(ThrowOnCopy&& other) noexcept(false) {
+            if (throw_limit >= 0 && throw_counter++ >= throw_limit)
+                throw std::runtime_error("ThrowOnCopy move exception");
+            value = other.value;
+            other.value = -1;
+        }
+        ThrowOnCopy& operator=(const ThrowOnCopy& other) {
+            if (throw_limit >= 0 && throw_counter++ >= throw_limit)
+                throw std::runtime_error("ThrowOnCopy copy assignment exception");
+            value = other.value;
+            return *this;
+        }
+        ThrowOnCopy& operator=(ThrowOnCopy&& other) noexcept(false) {
+            if (throw_limit >= 0 && throw_counter++ >= throw_limit)
+                throw std::runtime_error("ThrowOnCopy move assignment exception");
+            value = other.value;
+            other.value = -1;
+            return *this;
+        }
+        ~ThrowOnCopy() = default;
+    };
+    bool operator==(const ThrowOnCopy& a, const ThrowOnCopy& b) { return a.value == b.value; }
+    bool operator!=(const ThrowOnCopy& a, const ThrowOnCopy& b) { return !(a == b); }
 
-// Input iterator wrapper (not forward) that throws after some steps
-class InputIt {
-    int val_;
-    int max_;
-    int step_ = 0;
-public:
-    using iterator_category = std::input_iterator_tag;
-    using value_type = int;
-    using difference_type = std::ptrdiff_t;
-    using pointer = const int*;
-    using reference = const int&;
+    // Input iterator wrapper (not forward) that throws after some steps
+    class InputIt {
+        int val_;
+        int max_;
+        int step_ = 0;
+    public:
+        using iterator_category = std::input_iterator_tag;
+        using value_type = int;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const int*;
+        using reference = const int&;
 
-    InputIt() : val_(0), max_(0) {}
-    InputIt(int start, int count) : val_(start), max_(start + count) {}
-    int operator*() const { return val_; }
-    InputIt& operator++() {
-        ++val_; ++step_; return *this;
-    }
-    InputIt operator++(int) { InputIt tmp = *this; ++(*this); return tmp; }
-    bool operator==(const InputIt& other) const { return val_ == other.val_; }
-    bool operator!=(const InputIt& other) const { return !(*this == other); }
-};
+        InputIt() : val_(0), max_(0) {}
+        InputIt(int start, int count) : val_(start), max_(start + count) {}
+        int operator*() const { return val_; }
+        InputIt& operator++() {
+            ++val_; ++step_; return *this;
+        }
+        InputIt operator++(int) { InputIt tmp = *this; ++(*this); return tmp; }
+        bool operator==(const InputIt& other) const { return val_ == other.val_; }
+        bool operator!=(const InputIt& other) const { return !(*this == other); }
+    };
+} //namespace
 
 // ====================== Tests ================================
 
