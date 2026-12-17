@@ -640,3 +640,10 @@ TEST(ForwardListTests, RangeForLoop) {
     for (int x : fl) sum += x;
     EXPECT_EQ(sum, 15);
 }
+
+TEST(ForwardListTests, Reverse) {
+    my::forward_list<int> fl = { 1, 2, 3 };
+    my::forward_list<int> expected = {3, 2, 1};
+    fl.reverse();
+    EXPECT_EQ(fl, expected);
+}
