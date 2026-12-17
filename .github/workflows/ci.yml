@@ -15,6 +15,7 @@ jobs:
       deque: ${{ steps.filter.outputs.deque }}
       stack: ${{ steps.filter.outputs.stack }}
       queue: ${{ steps.filter.outputs.queue }}
+      forward-list: ${{ steps.filter.outputs.forward-list }}
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
@@ -44,6 +45,10 @@ jobs:
             - 'include/my/queue.h'
             - 'tests/test_queue.cpp'
             - 'include/my/deque.h'
+
+          forward-list:
+            - 'include/my/forward_list.h'
+            - 'tests/test_forward_list.cpp'
 
   build-and-test:
     needs: search-for-changes
@@ -87,4 +92,8 @@ jobs:
 
     - name: Run Queue Tests (${{ matrix.build_type }})
       if: ${{ needs.search-for-changes.outputs.queue == 'true' }}
+      run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.QueueTests" --output-on-failure
+   
+    - name: Run Forward List Tests (${{ matrix.build_type }})
+      if: ${{ needs.search-for-changes.outputs.forward-list == 'true' }}
       run: cd build-${{ matrix.build_type }} && ctest -R "my_lib_tests\.QueueTests" --output-on-failure
