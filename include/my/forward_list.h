@@ -270,6 +270,8 @@ namespace my {
         void swap(forward_list& other) noexcept(
             NodeTraits::propagate_on_container_swap::value || 
             NodeTraits::is_always_equal::value);
+
+        void reverse() noexcept;
     };
    
     /// ---- IMPLEMENTATION ---- ///
@@ -735,6 +737,21 @@ namespace my {
     template <typename T, typename Alloc>
     void swap(my::forward_list<T, Alloc>& lhs, my::forward_list<T, Alloc>& rhs) noexcept(noexcept(lhs.swap(rhs))) {
         lhs.swap(rhs);
+    }
+
+    template<typename T, typename Alloc>
+    inline void my::forward_list<T, Alloc>::reverse() noexcept {
+        NodeBase* prev = nullptr;
+        NodeBase* curr = head_.next;
+
+        while (curr != nullptr) {
+            NodeBase* next = curr->next;
+            curr->next = prev;
+            prev = curr;
+            curr = next;
+        }
+
+        head_.next = prev;
     }
 #pragma endregion
 
